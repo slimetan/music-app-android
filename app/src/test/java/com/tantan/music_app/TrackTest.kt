@@ -1,0 +1,73 @@
+package com.tantan.music_app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TrackTest {
+    private val folders = listOf("Recordings/", "Call/")
+    private fun hide(ms: Long, dir: String = "Music/", recording: Boolean = false, system: Boolean = false) = hideReason(ms, dir, recording, system, folders)
+    private fun track(title: String, artist: String? = null, path: String = "/m/$title.mp3", hide: HideReason? = null) = Track(path, "", title, artist, 60_000, 0, hide)
+
+    @Test fun `loc theo thoi luong`() {
+        assertEquals(HideReason.SHORT, hide(29_999))
+        assertNull(hide(30_000))
+        assertNull(hide(0))
+    }
+
+    @Test fun `loc ghi am va am he thong`() {
+        assertEquals(HideReason.RECORDING, hide(600_000, recording = true))
+        assertEquals(HideReason.RECORDING, hide(5_000, "recordings/Voice Recorder/"))
+        assertNull(hide(600_000, "Music/Recordings/"))
+        assertEquals(HideReason.SYSTEM, hide(600_000, "Notifications/", system = true))
+    }
+
+    @Test fun `cat ma thua cuoi ten`() {
+        assertEquals("[Cooking With Valkyries] OP- Taste of home 🍕 - Honkai Impact 3rd", displayTitle("[Cooking With Valkyries] OP- Taste of home 🍕 - Honkai Impact 3rd_5pOKYkAN_3k_320kbps"))
+        assertEquals("Bai", displayTitle("Bai_jiZOPmAbCdE"))
+    }
+
+    @Test fun `ten that giu nguyen`() {
+        listOf("2NE1 - LONELY M_V", "Song_Performance", "Song_English_Ver", "959294950809785", "[4K] 3D () -Burenai ai de - Hatsune Miku-", "--AS - Nightcore- Hanasanaide Yo -", "_5pOKYkAN_3k")
+            .forEach { assertEquals(it, displayTitle(it)) }
+    }
+
+    @Test fun `tim khong dau va chu rong`() {
+        assertEquals("dem dong", fold("Đêm Đông"))
+        assertEquals("abc", fold("ＡＢＣ"))
+        assertTrue(fold("hanasa") in track("--AS - Nightcore- Hanasanaide Yo -").searchKey)
+    }
+
+    @Test fun `nhom chu cai va thu tu`() {
+        val names = listOf("花澤香菜", "Đêm", "(Not) A Devil", "[4K] 3D", "2R", "---")
+        assertEquals("•DN###", names.map { track(it).section }.joinToString(""))
+        assertEquals(listOf("---", "2R", "[4K] 3D", "Đêm", "(Not) A Devil", "花澤香菜"), names.map { track(it) }.sortedByMode(SortBy.TITLE).map { it.title })
+    }
+
+    @Test fun `do toi theo anh`() {
+        assertEquals(DEFAULT_DIM, autoDim(List(100) { 0 }))
+        assertEquals(63, autoDim(List(100) { 255 }))
+        assertEquals(63, autoDim(List(80) { 0 } + List(20) { 255 }))
+        assertEquals(DEFAULT_DIM, autoDim(emptyList()))
+    }
+
+    @Test fun `bat tat loc va cho hien lai`() {
+        val rec = track("a", hide = HideReason.RECORDING)
+        assertEquals(HideReason.RECORDING, Settings().hiddenBy(rec))
+        assertNull(Settings(hideRecordings = false).hiddenBy(rec))
+        assertNull(Settings(alwaysShow = setOf(rec.path)).hiddenBy(rec))
+        assertEquals(HideReason.RECORDING, Settings(hideShort = false).hiddenBy(rec))
+    }
+
+    @Test fun `moi loai nen giu do toi rieng`() {
+        val s = Settings(bg = BgMode.OWN).withDim(63).copy(bg = BgMode.SUNSET)
+        assertEquals(DEFAULT_DIM, s.dim)
+        assertEquals(63, s.copy(bg = BgMode.OWN).dim)
+    }
+
+    @Test fun `hien thoi gian`() {
+        assertEquals("3:05", formatTime(185_999))
+        assertEquals("1:00:01", formatTime(3_601_000))
+    }
+}

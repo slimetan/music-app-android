@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Slimetan Music</string>
+    <string name="widget_description">Điều khiển nhạc ngoài màn hình chính</string>
+    <color name="night">#1B1533</color>
+    <style name="Theme.Music" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+    <!-- Đầu đường dẫn các thư mục ghi âm mà MediaStore có thể không tự đánh dấu is_recording. -->
+    <string-array name="recording_folders">
+        <item>Recordings/</item>
+        <item>Voice Recorder/</item>
+        <item>Call/</item>
+    </string-array>
+</resources>
