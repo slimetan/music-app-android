@@ -60,6 +60,21 @@ class TrackTest {
         assertEquals(HideReason.RECORDING, Settings(hideShort = false).hiddenBy(rec))
     }
 
+    @Test fun `thung rac dem nguoc va het han`() {
+        val e = TrashEntry(addedAt = 5, deleteAt = 100_000)
+        assertEquals(30L, e.secondsLeft(70_000))
+        assertEquals(1L, e.secondsLeft(99_999))
+        assertEquals(false, e.expired(99_999))
+        assertEquals(true, e.expired(100_000))
+        assertEquals(0L, e.secondsLeft(200_000))
+    }
+
+    @Test fun `luu va doc lai thung rac`() {
+        val trash = mapOf("/m/a | b.mp3" to TrashEntry(1, 2), "/m/花.mp3" to TrashEntry(3, 4))
+        assertEquals(trash, decodeTrash(encodeTrash(trash)))
+        assertEquals(emptyMap<String, TrashEntry>(), decodeTrash(setOf("hỏng", "a|b|/m/x.mp3")))
+    }
+
     @Test fun `moi loai nen giu do toi rieng`() {
         val s = Settings(bg = BgMode.OWN).withDim(63).copy(bg = BgMode.SUNSET)
         assertEquals(DEFAULT_DIM, s.dim)

@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private val player = PlayerState()
     private var connection: Job? = null
     private var granted by mutableStateOf(false)
+    private var canDelete by mutableStateOf(false)
     private val permission = registerForActivityResult(RequestPermission()) { ok ->
         // Đã từ chối hẳn thì hệ thống không hỏi lại nữa, chỉ còn cách mở cài đặt.
         if (!ok && !shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_AUDIO)) {
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
-        setContent { MusicApp(player, granted) { permission.launch(Manifest.permission.READ_MEDIA_AUDIO) } }
+        setContent { MusicApp(player, granted, canDelete) { permission.launch(Manifest.permission.READ_MEDIA_AUDIO) } }
     }
 
     override fun onStart() {
@@ -50,7 +51,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         granted = Library.hasPermission(this)
-        if (granted) lifecycleScope.launch { Library.refresh(this@MainActivity) }
+        canDelete = Trash.allowed()
+        if (granted) lifecycleScope.launch {
+            Library.refresh(this@MainActivity)
+            Trash.purge(applicationContext) // bài hết giờ lúc chưa có quyền xoá
+        }
     }
 
     override fun onStop() {

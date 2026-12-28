@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(settings: Settings, all: List<Track>, close: () -> Unit) {
+fun SettingsScreen(settings: Settings, all: List<Track>, openTrash: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri: Uri? ->
@@ -102,6 +103,11 @@ fun SettingsScreen(settings: Settings, all: List<Track>, close: () -> Unit) {
                 Header("Lọc thư viện")
                 Toggle("Ẩn tệp dưới 30 giây", settings.hideShort) { on -> Store.update { it.copy(hideShort = on) } }
                 Toggle("Ẩn file ghi âm", settings.hideRecordings) { on -> Store.update { it.copy(hideRecordings = on) } }
+                Header("Thùng rác")
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = openTrash), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Bài đã xoá", Modifier.weight(1f), fontSize = 16.sp)
+                    Text(if (settings.trash.isEmpty()) "Trống" else "${settings.trash.size} bài", color = Soft, fontSize = 15.sp)
+                }
                 val widgets = remember { AppWidgetManager.getInstance(context) }
                 if (widgets.isRequestPinAppWidgetSupported) {
                     Header("Widget")

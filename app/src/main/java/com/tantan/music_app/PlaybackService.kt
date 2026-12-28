@@ -22,6 +22,11 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -47,6 +52,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
     private val handler = Handler(Looper.getMainLooper())
+    private val scope = MainScope()
     private var failures = 0
 
     override fun onCreate() {
@@ -58,6 +64,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         restoreQueue()
         player.addListener(listener)
+        scope.launch { Store.settings.map { it.trash.keys }.distinctUntilChanged().collect(::dropTrashed) }
         session = MediaSession.Builder(this, player)
             .setCallback(callback)
             .setSessionActivity(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
@@ -67,6 +74,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
+        scope.cancel()
         handler.removeCallbacksAndMessages(null)
         savePosition()
         Store.setNow(Store.now.value.copy(playing = false))
@@ -76,7 +84,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** shortcut: đọc MediaStore trên luồng chính khi thư viện chưa có, chuyển sang nền nếu thư viện lên hàng chục nghìn bài. */
-    private fun libraryByPath() = (Library.tracks.value ?: Library.load(this)).associateBy { it.path }
+    private fun libraryByPath() = (Library.tracks.value ?: Library.load(this)).filter { it.path !in Store.settings.value.trash }.associateBy { it.path }
+
+    /** Bài đang phát bị xoá thì trình phát tự sang bài kế. */
+    private fun dropTrashed(paths: Set<String>) {
+        if (paths.isEmpty()) return
+        for (i in player.mediaItemCount - 1 downTo 0) if (player.getMediaItemAt(i).mediaId in paths) player.removeMediaItem(i)
+    }
 
     private fun restoreQueue() {
         val saved = Store.loadQueue()

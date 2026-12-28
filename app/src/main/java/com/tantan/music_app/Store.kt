@@ -6,17 +6,29 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
-        MainScope().launch {
+        val scope = MainScope()
+        scope.launch {
+            Store.settings.map { it.trash }.distinctUntilChanged().collectLatest { trash ->
+                val next = trash.values.minOfOrNull { it.deleteAt } ?: return@collectLatest
+                delay(next - System.currentTimeMillis())
+                // Coroutine riêng: xoá xong thì trash đổi, collectLatest sẽ huỷ khối này.
+                scope.launch { Trash.purge(this@App) }
+            }
+        }
+        scope.launch {
             combine(Store.now, Store.settings) { now, s -> listOf(now, s.bg, s.bgVersion, now.path in s.favorites) }
                 .distinctUntilChanged()
                 .collect { MusicWidget().updateAll(this@App) }
@@ -39,6 +51,7 @@ data class Settings(
     val favorites: Set<String> = emptySet(),
     /** Tệp bị lọc nhưng người dùng cho hiện lại. */
     val alwaysShow: Set<String> = emptySet(),
+    val trash: Map<String, TrashEntry> = emptyMap(),
 ) {
     val dim get() = if (bg == BgMode.OWN) ownDim else sunsetDim
 
@@ -79,6 +92,7 @@ object Store {
             sort = enumOr(prefs.getString("sort", null), SortBy.TITLE),
             favorites = prefs.getStringSet("favorites", null)?.toSet().orEmpty(),
             alwaysShow = prefs.getStringSet("alwaysShow", null)?.toSet().orEmpty(),
+            trash = decodeTrash(prefs.getStringSet("trash", null).orEmpty()),
         )
         _now.value = NowPlaying(
             prefs.getString("nowPath", null), prefs.getString("nowUri", "")!!, prefs.getString("nowTitle", "")!!,
@@ -94,7 +108,7 @@ object Store {
         prefs.edit {
             putString("bg", s.bg.name); putInt("bgVersion", s.bgVersion); putInt("sunsetDim", s.sunsetDim); putInt("ownDim", s.ownDim); putInt("blur", s.blur)
             putBoolean("hideShort", s.hideShort); putBoolean("hideRecordings", s.hideRecordings); putString("sort", s.sort.name)
-            putStringSet("favorites", s.favorites); putStringSet("alwaysShow", s.alwaysShow)
+            putStringSet("favorites", s.favorites); putStringSet("alwaysShow", s.alwaysShow); putStringSet("trash", encodeTrash(s.trash))
         }
     }
 

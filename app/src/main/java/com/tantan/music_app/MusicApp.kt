@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
@@ -85,29 +86,35 @@ import kotlinx.coroutines.isActive
 private enum class Tab(val label: String) { SONGS("Bài hát"), FAVORITES("Yêu thích"), FOLDERS("Thư mục") }
 
 @Composable
-fun MusicApp(player: PlayerState, granted: Boolean, askPermission: () -> Unit) {
+fun MusicApp(player: PlayerState, granted: Boolean, canDelete: Boolean, askPermission: () -> Unit) {
     MaterialTheme(darkColorScheme(primary = Accent, onPrimary = InkOnAccent, surface = NightColor, onSurface = Color.White)) {
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             val settings by Store.settings.collectAsState()
             val tracks by Library.tracks.collectAsState()
             var playerOpen by rememberSaveable { mutableStateOf(false) }
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
-            val all = tracks.orEmpty()
-            val current = remember(all, player.path) { all.firstOrNull { it.path == player.path } }
+            var trashOpen by rememberSaveable { mutableStateOf(false) }
+            val all = remember(tracks, settings.trash.keys) { tracks.orEmpty().filter { it.path !in settings.trash } }
+            // Tìm trong cả thùng rác: bài vừa xoá còn đứng đây một nhịp trước khi trình phát sang bài kế.
+            val current = remember(tracks, player.path) { tracks?.firstOrNull { it.path == player.path } }
 
             AppBackground(settings)
             if (!granted) return@CompositionLocalProvider PermissionScreen(askPermission)
 
             AnimatedVisibility(!playerOpen && !settingsOpen, enter = fadeIn(), exit = fadeOut()) {
-                LibraryScreen(tracks, settings, player, current, openPlayer = { playerOpen = true }, openSettings = { settingsOpen = true })
+                LibraryScreen(all.takeIf { tracks != null }, settings, player, current, canDelete, openPlayer = { playerOpen = true }, openSettings = { settingsOpen = true })
             }
-            AnimatedVisibility(settingsOpen, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(settingsOpen && !trashOpen, enter = fadeIn(), exit = fadeOut()) {
                 BackHandler { settingsOpen = false }
-                SettingsScreen(settings, all) { settingsOpen = false }
+                SettingsScreen(settings, all, openTrash = { trashOpen = true }) { settingsOpen = false }
+            }
+            AnimatedVisibility(trashOpen, enter = fadeIn(), exit = fadeOut()) {
+                BackHandler { trashOpen = false }
+                TrashScreen(settings.trash, tracks.orEmpty()) { trashOpen = false }
             }
             AnimatedVisibility(playerOpen && current != null, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 BackHandler { playerOpen = false }
-                current?.let { PlayerScreen(it, all, player, it.path in settings.favorites) { playerOpen = false } }
+                current?.let { PlayerScreen(it, all, player, it.path in settings.favorites, canDelete) { playerOpen = false } }
             }
             // Bài đang phát bị xoá khỏi máy: không để màn hình trống.
             LaunchedEffect(current == null, tracks) { if (tracks != null && current == null) playerOpen = false }
@@ -126,7 +133,7 @@ private fun PermissionScreen(ask: () -> Unit) {
 }
 
 @Composable
-private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: PlayerState, current: Track?, openPlayer: () -> Unit, openSettings: () -> Unit) {
+private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: PlayerState, current: Track?, canDelete: Boolean, openPlayer: () -> Unit, openSettings: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.SONGS) }
     var folder by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf<String?>(null) }
@@ -140,10 +147,20 @@ private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: Play
     val showFolders = tab == Tab.FOLDERS && folder == null
     BackHandler(folder != null) { folder = null }
     BackHandler(query != null) { query = null }
+    // null: không ở chế độ chọn nhiều.
+    var picked by remember(tab, folder) { mutableStateOf<Set<String>?>(null) }
+    var deleting by remember { mutableStateOf<List<Track>?>(null) }
+    BackHandler(picked != null) { picked = null }
+    deleting?.let { list -> DeleteDialog(list, canDelete, { deleting = null }) { picked = null } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp).heightIn(min = 60.dp).padding(bottom = if (query == null) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (query == null) {
+            val chosen = picked
+            if (chosen != null) {
+                IconAction(R.drawable.ic_close, "Thoát chọn nhiều") { picked = null }
+                Text("Đã chọn ${chosen.size} bài", Modifier.weight(1f).padding(start = 6.dp), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                IconAction(R.drawable.ic_trash, "Xoá bài đã chọn") { deleting = tracks.orEmpty().filter { it.path in chosen }.takeIf { it.isNotEmpty() } }
+            } else if (query == null) {
                 Text("Slimetan Music", Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Medium)
                 IconAction(R.drawable.ic_search, "Tìm bài") {
                     if (showFolders) tab = Tab.SONGS
@@ -192,9 +209,15 @@ private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: Play
                         },
                         Modifier.fillMaxWidth().padding(36.dp), Soft, textAlign = TextAlign.Center,
                     )
-                    else -> SongList(songs, settings.sort == SortBy.TITLE, player.path) { player.play(songs, it) }
+                    else -> SongList(songs, settings.sort == SortBy.TITLE, player.path, picked, { picked = picked.orEmpty() + songs[it].path }) { i ->
+                        val path = songs[i].path
+                        when (val now = picked) {
+                            null -> player.play(songs, i)
+                            else -> picked = (if (path in now) now - path else now + path).ifEmpty { null }
+                        }
+                    }
                 }
-                if (songs.size > 1) FloatingActionButton({ player.playShuffled(songs) }, Modifier.align(Alignment.BottomEnd).padding(16.dp).then(if (current == null) Modifier.navigationBarsPadding() else Modifier), CircleShape, Accent, InkOnAccent) {
+                if (songs.size > 1 && picked == null) FloatingActionButton({ player.playShuffled(songs) }, Modifier.align(Alignment.BottomEnd).padding(16.dp).then(if (current == null) Modifier.navigationBarsPadding() else Modifier), CircleShape, Accent, InkOnAccent) {
                     Icon(painterResource(R.drawable.ic_shuffle), "Phát ngẫu nhiên")
                 }
             }
@@ -250,7 +273,7 @@ fun TwoLines(title: String, sub: String, modifier: Modifier = Modifier, titleCol
 }
 
 @Composable
-private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, onPlay: (Int) -> Unit) {
+private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, picked: Set<String>?, onHold: (Int) -> Unit, onTap: (Int) -> Unit) {
     val state = rememberLazyListState()
     val sections = remember(songs, byTitle) {
         if (byTitle) songs.withIndex().distinctBy { it.value.section }.map { it.value.section to it.index }.takeIf { songs.size >= 40 && it.size > 3 } else null
@@ -260,11 +283,15 @@ private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, onP
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 88.dp)) {
             itemsIndexed(songs, { _, t -> t.path }) { i, t ->
+                val chosen = picked != null && t.path in picked
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClickLabel = "Phát") { onPlay(i) }.padding(start = 14.dp, end = if (sections != null) 34.dp else 16.dp, top = 9.dp, bottom = 9.dp),
+                    Modifier.fillMaxWidth().background(if (chosen) Glass else Color.Transparent)
+                        .combinedClickable(onClickLabel = if (picked == null) "Phát" else "Chọn", onLongClickLabel = "Chọn nhiều bài", onLongClick = { onHold(i) }) { onTap(i) }
+                        .semantics { if (picked != null) selected = chosen }.padding(start = 14.dp, end = if (sections != null) 34.dp else 16.dp, top = 9.dp, bottom = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Art(t.uri, 144, 6.dp, .52f, Modifier.size(46.dp))
+                    if (chosen) Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(Accent), Alignment.Center) { Icon(painterResource(R.drawable.ic_check), null, tint = InkOnAccent) }
+                    else Art(t.uri, 144, 6.dp, .52f, Modifier.size(46.dp))
                     val time = formatTime(t.durationMs)
                     TwoLines(t.title, t.artist?.let { "$it · $time" } ?: time, Modifier.padding(start = 14.dp), if (t.path == playing) Accent else Color.White)
                 }

@@ -40,6 +40,22 @@ fun hideReason(durationMs: Long, relativePath: String, isRecording: Boolean, isS
     else -> null
 }
 
+const val TRASH_MS = 30_000L
+
+/** [addedAt] để nhận ra tệp khác nằm trùng đường dẫn, tránh xoá nhầm. */
+data class TrashEntry(val addedAt: Long, val deleteAt: Long) {
+    fun expired(now: Long) = now >= deleteAt
+
+    fun secondsLeft(now: Long) = ((deleteAt - now + 999) / 1000).coerceAtLeast(0)
+}
+
+fun encodeTrash(trash: Map<String, TrashEntry>): Set<String> = trash.map { (path, e) -> "${e.addedAt}|${e.deleteAt}|$path" }.toSet()
+
+fun decodeTrash(saved: Set<String>): Map<String, TrashEntry> = saved.mapNotNull { line ->
+    val (added, delete, path) = line.split('|', limit = 3).takeIf { it.size == 3 } ?: return@mapNotNull null
+    path to TrashEntry(added.toLongOrNull() ?: return@mapNotNull null, delete.toLongOrNull() ?: return@mapNotNull null)
+}.toMap()
+
 private val BITRATE = Regex("_\\d{2,3}kbps$", RegexOption.IGNORE_CASE)
 private val VIDEO_ID = Regex("[_-]([A-Za-z0-9_-]{11})$")
 private val MIXED = Regex("\\d|[a-z][A-Z]")

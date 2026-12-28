@@ -38,15 +38,17 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 
 @Composable
-fun PlayerScreen(track: Track, all: List<Track>, player: PlayerState, favorite: Boolean, close: () -> Unit) {
+fun PlayerScreen(track: Track, all: List<Track>, player: PlayerState, favorite: Boolean, canDelete: Boolean, close: () -> Unit) {
     var queueOpen by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Track?>(null) }
     Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_down, "Thu nhỏ", onClick = close)
-            Column(Modifier.weight(1f).padding(end = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Đang phát từ", color = Soft, fontSize = 14.sp)
                 Text(track.folder, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            IconAction(R.drawable.ic_trash, "Xoá bài này") { deleting = track }
         }
         // Phần co giãn duy nhất: chữ to lên thì ô bìa nhỏ lại, hàng nút luôn còn trên màn hình.
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp, vertical = 4.dp), Alignment.TopCenter) {
@@ -76,6 +78,7 @@ fun PlayerScreen(track: Track, all: List<Track>, player: PlayerState, favorite: 
             IconAction(R.drawable.ic_shuffle, if (player.shuffle) "Tắt trộn bài" else "Trộn bài", tint = if (player.shuffle) Accent else Color.White) { player.toggleShuffle() }
         }
     }
+    deleting?.let { DeleteDialog(listOf(it), canDelete, { deleting = null }) { } }
     if (queueOpen) QueueSheet(all, player) { queueOpen = false }
 }
 

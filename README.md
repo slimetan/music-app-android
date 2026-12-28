@@ -9,7 +9,8 @@ App nghe nhạc trong máy cho S23 Ultra và ROG Phone 6. Kotlin + Compose, phá
 - Trình phát: tua, trộn, lặp, danh sách chờ; điều khiển từ thông báo, màn hình khoá, tai nghe.
 - Nền: hoàng hôn, ảnh riêng, không nền; chỉnh độ tối và độ mờ.
 - Widget 4×2 và 4×1, phát được cả khi app đã đóng.
-- Ẩn tệp dưới 30 giây, file ghi âm, chuông / thông báo. Không xoá gì, cho hiện lại từng tệp ở Cài đặt.
+- Ẩn tệp dưới 30 giây, file ghi âm, chuông / thông báo; cho hiện lại từng tệp ở Cài đặt.
+- Xoá: giữ 1 bài để chọn nhiều, hoặc nút thùng rác ở trình phát. Bài nằm trong Thùng rác 30 giây (`TRASH_MS`) rồi bị xoá hẳn khỏi máy, khôi phục được trước lúc đó.
 
 ## Mã nguồn (`app/src/main/java/com/tantan/music_app/`)
 | File | Việc |
@@ -20,9 +21,14 @@ App nghe nhạc trong máy cho S23 Ultra và ROG Phone 6. Kotlin + Compose, phá
 | `PlaybackService.kt` | Nơi duy nhất giữ trạng thái phát |
 | `PlayerState.kt` | Trạng thái phát cho Compose |
 | `MusicApp.kt`, `PlayerScreen.kt`, `SettingsScreen.kt`, `Components.kt` | Giao diện |
+| `Trash.kt`, `TrashScreen.kt` | Thùng rác: lúc chờ tệp vẫn nằm nguyên chỗ, chỉ bị ẩn |
 | `Background.kt`, `MusicWidget.kt` | Ảnh nền, widget |
 
 Thư mục ghi âm riêng của hãng: thêm vào `recording_folders` trong `res/values/values.xml`.
+
+## Quyền
+- Đọc nhạc: bắt buộc.
+- «Truy cập tất cả tệp»: chỉ cần khi xoá, để app tự xoá đúng giờ mà Android không hỏi từng lần. Không bật thì các phần khác vẫn chạy.
 
 ## Build
 JAVA_HOME = `C:\Program Files\Android\Android Studio\jbr`
