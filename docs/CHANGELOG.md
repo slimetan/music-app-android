@@ -1,5 +1,10 @@
 # Nhật ký
 
+## 1.3 (Phase 04)
+- Bỏ nền hoàng hôn; mặc định là nền đen. Biểu tượng app đổi theo.
+- Tên app là «Music». Cài đặt có ô đổi tên hiển thị: tối đa 30 ký tự, tự bỏ xuống dòng, ký tự điều khiển và ký tự đảo chiều chữ.
+- Cài đặt có mục Thông tin: tác giả, mã nguồn (bấm để mở), phiên bản.
+
 ## 1.2 (Phase 03): sửa lỗi sau khi rà code
 - Ảnh nền panorama không còn làm app sập; app đang kẹt sập vì ảnh cũ tự mở lại được (nền đen, chọn lại ảnh).
 - Dải chữ cái chạy lại sau khi xoá bài, chạm lại cùng chữ cũng nhảy.

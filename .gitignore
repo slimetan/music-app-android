@@ -6,3 +6,5 @@ build/
 local.properties
 /CLAUDE.md
 /AGENTS.md
+/BAN_GIAO.md
+dist/

@@ -82,10 +82,12 @@ class TrackTest {
         assertEquals(emptyMap<String, TrashEntry>(), decodeTrash(setOf("hỏng", "a|b|/m/x.mp3")))
     }
 
-    @Test fun `moi loai nen giu do toi rieng`() {
-        val s = Settings(bg = BgMode.OWN).withDim(63).copy(bg = BgMode.SUNSET)
-        assertEquals(DEFAULT_DIM, s.dim)
-        assertEquals(63, s.copy(bg = BgMode.OWN).dim)
+    @Test fun `lam sach ten app`() {
+        assertEquals("Nhạc của tôi 🎵", cleanAppName("  Nhạc của tôi 🎵 "))
+        assertEquals("a b", cleanAppName("a\n\u202E\u0000b"))
+        assertEquals("🎵".repeat(MAX_APP_NAME), cleanAppName("🎵".repeat(MAX_APP_NAME + 5)))
+        assertEquals(DEFAULT_APP_NAME, Settings(appName = cleanAppName(" \n ")).title)
+        assertEquals("<b>x</b>", cleanAppName("<b>x</b>"))
     }
 
     @Test fun `hien thoi gian`() {

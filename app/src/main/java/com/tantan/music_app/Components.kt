@@ -18,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -87,7 +88,6 @@ fun AppBackground(settings: Settings) {
         val fill = Modifier.fillMaxSize().blur(settings.blur.dp)
         when (settings.bg) {
             BgMode.NONE -> return@Box
-            BgMode.SUNSET -> Image(painterResource(R.drawable.bg_sunset), null, fill, contentScale = ContentScale.Crop)
             BgMode.OWN -> {
                 val own by produceState<ImageBitmap?>(null, settings.bgVersion) {
                     value = withContext(Dispatchers.IO) { Background.decodeOwn(context)?.asImageBitmap() }
@@ -98,6 +98,12 @@ fun AppBackground(settings: Settings) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.dim / 100f)))
     }
 }
+
+@Composable
+fun glassFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = Glass, unfocusedContainerColor = Glass, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+    cursorColor = Accent, focusedPlaceholderColor = Soft, unfocusedPlaceholderColor = Soft,
+)
 
 /** Thanh trượt mảnh như ảnh mẫu; thanh mặc định của Material 3 quá dày. */
 @OptIn(ExperimentalMaterial3Api::class)

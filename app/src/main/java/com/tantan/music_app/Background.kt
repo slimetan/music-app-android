@@ -9,7 +9,6 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
 import android.view.WindowManager
-import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,7 +43,7 @@ object Background {
             (0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)).roundToInt()
         }
         val dim = autoDim(lumas)
-        withContext(Dispatchers.Main) { Store.update { it.copy(bg = BgMode.OWN, bgVersion = it.bgVersion + 1, ownDim = dim) } }
+        withContext(Dispatchers.Main) { Store.update { it.copy(bg = BgMode.OWN, bgVersion = it.bgVersion + 1, dim = dim) } }
     }
 
     /** Ảnh quá lớn (bản 1.1 lưu panorama không cắt) coi như chưa có, vẽ ra là sập. [sample]: thu nhỏ bấy nhiêu lần. */
@@ -56,7 +55,6 @@ object Background {
     fun widgetBitmap(context: Context, mode: BgMode): Bitmap? {
         val source = when (mode) {
             BgMode.NONE -> return null
-            BgMode.SUNSET -> context.getDrawable(R.drawable.bg_sunset)!!.toBitmap(72, 154)
             BgMode.OWN -> decodeOwn(context, sample = 8) ?: return null
         }
         val width = source.width

@@ -36,14 +36,15 @@ class App : Application() {
     }
 }
 
-enum class BgMode { SUNSET, OWN, NONE }
+enum class BgMode { NONE, OWN }
 
 data class Settings(
-    val bg: BgMode = BgMode.SUNSET,
+    /** Rỗng: dùng tên mặc định. */
+    val appName: String = "",
+    val bg: BgMode = BgMode.NONE,
     /** Tăng mỗi lần đổi ảnh, để màn hình và widget đọc lại file. */
     val bgVersion: Int = 0,
-    val sunsetDim: Int = DEFAULT_DIM,
-    val ownDim: Int = DEFAULT_DIM,
+    val dim: Int = DEFAULT_DIM,
     val blur: Int = 0,
     val hideShort: Boolean = true,
     val hideRecordings: Boolean = true,
@@ -53,9 +54,7 @@ data class Settings(
     val alwaysShow: Set<String> = emptySet(),
     val trash: Map<String, TrashEntry> = emptyMap(),
 ) {
-    val dim get() = if (bg == BgMode.OWN) ownDim else sunsetDim
-
-    fun withDim(value: Int) = if (bg == BgMode.OWN) copy(ownDim = value) else copy(sunsetDim = value)
+    val title get() = appName.ifEmpty { DEFAULT_APP_NAME }
 
     /** Lý do đang ẩn, null nếu bài được hiện. */
     fun hiddenBy(t: Track): HideReason? = t.hide?.takeIf {
@@ -82,10 +81,10 @@ object Store {
     fun init(context: Context) {
         prefs = context.getSharedPreferences("store", Context.MODE_PRIVATE)
         _settings.value = Settings(
-            bg = enumOr(prefs.getString("bg", null), BgMode.SUNSET),
+            appName = cleanAppName(prefs.getString("appName", null).orEmpty()),
+            bg = enumOr(prefs.getString("bg", null), BgMode.NONE),
             bgVersion = prefs.getInt("bgVersion", 0),
-            sunsetDim = prefs.getInt("sunsetDim", DEFAULT_DIM),
-            ownDim = prefs.getInt("ownDim", DEFAULT_DIM),
+            dim = prefs.getInt("ownDim", DEFAULT_DIM),
             blur = prefs.getInt("blur", 0),
             hideShort = prefs.getBoolean("hideShort", true),
             hideRecordings = prefs.getBoolean("hideRecordings", true),
@@ -106,7 +105,7 @@ object Store {
         val s = change(_settings.value)
         _settings.value = s
         prefs.edit {
-            putString("bg", s.bg.name); putInt("bgVersion", s.bgVersion); putInt("sunsetDim", s.sunsetDim); putInt("ownDim", s.ownDim); putInt("blur", s.blur)
+            putString("appName", s.appName); putString("bg", s.bg.name); putInt("bgVersion", s.bgVersion); putInt("ownDim", s.dim); putInt("blur", s.blur)
             putBoolean("hideShort", s.hideShort); putBoolean("hideRecordings", s.hideRecordings); putString("sort", s.sort.name)
             putStringSet("favorites", s.favorites); putStringSet("alwaysShow", s.alwaysShow); putStringSet("trash", encodeTrash(s.trash))
         }

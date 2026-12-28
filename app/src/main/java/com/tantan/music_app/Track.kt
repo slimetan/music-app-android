@@ -96,6 +96,16 @@ fun autoDim(lumas: List<Int>): Int {
     return ceil((1 - 0.37 / bright) * 100).toInt().coerceIn(DEFAULT_DIM, MAX_DIM)
 }
 
+const val DEFAULT_APP_NAME = "Music"
+const val MAX_APP_NAME = 30
+
+/** Tên do người dùng gõ: bỏ xuống dòng, ký tự điều khiển, ký tự đảo chiều chữ; cắt còn [MAX_APP_NAME] ký tự. */
+fun cleanAppName(raw: String): String {
+    val safe = raw.replace(Regex("[\\p{Cc}\\u2028\\u2029\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]+"), " ").trim()
+    // Đếm theo ký tự thật để không cắt đôi emoji.
+    return if (safe.codePointCount(0, safe.length) <= MAX_APP_NAME) safe else safe.substring(0, safe.offsetByCodePoints(0, MAX_APP_NAME)).trim()
+}
+
 enum class SortBy(val label: String) { TITLE("Tên A-Z"), ARTIST("Ca sĩ"), NEWEST("Mới thêm"), DURATION("Thời lượng") }
 
 fun List<Track>.sortedByMode(mode: SortBy): List<Track> {

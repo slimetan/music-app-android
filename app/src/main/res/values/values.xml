@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Slimetan Music</string>
+    <string name="app_name">Music</string>
+    <string name="author" translatable="false">Slimetan</string>
+    <string name="author_url" translatable="false">https://slimetan.3ktan.com</string>
+    <string name="source_name" translatable="false">github.com/slimetan/music-app-android</string>
+    <string name="source_url" translatable="false">https://github.com/slimetan/music-app-android</string>
     <string name="widget_description">Điều khiển nhạc ngoài màn hình chính</string>
     <color name="night">#1B1533</color>
     <style name="Theme.Music" parent="android:Theme.Material.NoActionBar">

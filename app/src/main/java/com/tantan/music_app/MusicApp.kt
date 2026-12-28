@@ -49,7 +49,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -163,7 +162,7 @@ private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: Play
                 Text("Đã chọn ${chosen.size} bài", Modifier.weight(1f).padding(start = 6.dp), fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 IconAction(R.drawable.ic_trash, "Xoá bài đã chọn") { deleting = tracks.orEmpty().filter { it.path in chosen }.takeIf { it.isNotEmpty() } }
             } else if (query == null) {
-                Text("Slimetan Music", Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Medium)
+                Text(settings.title, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconAction(R.drawable.ic_search, "Tìm bài") {
                     if (showFolders) tab = Tab.SONGS
                     query = ""
@@ -238,10 +237,7 @@ private fun SearchField(value: String, modifier: Modifier, onChange: (String) ->
         placeholder = { Text("Tên bài, ca sĩ (không cần dấu)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true, shape = CircleShape,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { manager.clearFocus() },
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Glass, unfocusedContainerColor = Glass, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = Accent, focusedPlaceholderColor = Soft, unfocusedPlaceholderColor = Soft,
-        ),
+        colors = glassFieldColors(),
     )
 }
 
