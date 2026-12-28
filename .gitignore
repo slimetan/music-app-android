@@ -1,0 +1,8 @@
+.*
+!.gitignore
+!.gitattributes
+*.iml
+build/
+local.properties
+/CLAUDE.md
+/AGENTS.md
