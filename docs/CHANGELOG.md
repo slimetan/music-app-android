@@ -1,5 +1,14 @@
 # Nhật ký
 
+## 1.2 (Phase 03): sửa lỗi sau khi rà code
+- Ảnh nền panorama không còn làm app sập; app đang kẹt sập vì ảnh cũ tự mở lại được (nền đen, chọn lại ảnh).
+- Dải chữ cái chạy lại sau khi xoá bài, chạm lại cùng chữ cũng nhảy.
+- Xoá bài khi đang trộn: giữ nguyên thứ tự và lịch sử «Bài trước».
+- Thanh tua không giật về chỗ cũ khi thả tay.
+- Hàng chờ nhiều tệp hỏng: bấm phát lại thì thử tiếp.
+- Tên dạng «AC_DC-Thunder1990» không bị cắt nhầm.
+- Điều kiện xoá tệp có unit test; widget đọc ảnh nền bản thu nhỏ; lưu cài đặt chỉ ở luồng chính.
+
 ## 1.1 (Phase 02)
 - Giữ 1 bài để chọn nhiều và xoá; nút thùng rác ở góc trên phải trình phát; đều hỏi xác nhận.
 - Cài đặt › Thùng rác: đếm ngược 30 giây, khôi phục từng bài. App đã đóng thì job hệ thống xoá, trễ thêm 5-10 giây (đo trên giả lập).

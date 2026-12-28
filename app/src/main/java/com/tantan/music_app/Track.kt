@@ -46,6 +46,9 @@ const val TRASH_MS = 30_000L
 data class TrashEntry(val addedAt: Long, val deleteAt: Long) {
     fun expired(now: Long) = now >= deleteAt
 
+    /** Tệp đang nằm ở đường dẫn này có đúng là tệp đã bỏ vào thùng rác và đã hết giờ không. */
+    fun mayDelete(addedAtNow: Long, now: Long) = expired(now) && addedAtNow == addedAt
+
     fun secondsLeft(now: Long) = ((deleteAt - now + 999) / 1000).coerceAtLeast(0)
 }
 
@@ -60,11 +63,15 @@ private val BITRATE = Regex("_\\d{2,3}kbps$", RegexOption.IGNORE_CASE)
 private val VIDEO_ID = Regex("[_-]([A-Za-z0-9_-]{11})$")
 private val MIXED = Regex("\\d|[a-z][A-Z]")
 
+/** `Thunder1990`: chữ rồi tới số là tên thật, không phải mã video. */
+private val WORD_NUMBER = Regex("[A-Za-z]+\\d+")
+
 /** Bỏ đuôi do trang tải nhạc gắn vào: `Tên bài_5pOKYkAN_3k_320kbps` -> `Tên bài`. Chỉ để hiển thị. */
 fun displayTitle(raw: String): String {
     val noRate = raw.trim().replace(BITRATE, "")
     val id = VIDEO_ID.find(noRate) ?: return noRate
-    return if (MIXED.containsMatchIn(id.groupValues[1])) noRate.removeRange(id.range).trim().ifEmpty { noRate } else noRate
+    val code = id.groupValues[1]
+    return if (MIXED.containsMatchIn(code) && !WORD_NUMBER.matches(code)) noRate.removeRange(id.range).trim().ifEmpty { noRate } else noRate
 }
 
 private val MARKS = Regex("\\p{Mn}+")

@@ -40,7 +40,7 @@ object Trash {
         val gone = withContext(Dispatchers.IO) {
             Store.settings.value.trash.filterValues { it.expired(System.currentTimeMillis()) }.filter { (path, entry) ->
                 // Vừa được khôi phục thì thôi.
-                path in Store.settings.value.trash && delete(context, path, entry)
+                Store.settings.value.trash[path] == entry && delete(context, path, entry)
             }.keys
         }
         if (gone.isEmpty()) return@withLock
@@ -52,8 +52,10 @@ object Trash {
     /** true nếu tệp cần xoá không còn; tệp khác nằm trùng đường dẫn (ngày thêm khác) thì không đụng. */
     private fun delete(context: Context, path: String, entry: TrashEntry): Boolean = runCatching {
         val resolver = context.contentResolver
-        val id = resolver.query(Media.EXTERNAL_CONTENT_URI, arrayOf(Media._ID, Media.DATE_ADDED), "${Media.DATA} = ?", arrayOf(path), null)
-            ?.use { c -> if (c.moveToFirst() && c.getLong(1) == entry.addedAt) c.getLong(0) else null } ?: return true
+        val id = resolver.query(Media.EXTERNAL_CONTENT_URI, arrayOf(Media._ID, Media.DATE_ADDED), "${Media.DATA} = ?", arrayOf(path), null)!!.use { c ->
+            if (!c.moveToFirst() || !entry.mayDelete(c.getLong(1), System.currentTimeMillis())) return true
+            c.getLong(0)
+        }
         resolver.delete(ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id), null, null) > 0
     }.onFailure { Log.w("Trash", "Không xoá được", it) }.getOrDefault(false)
 }

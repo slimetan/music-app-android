@@ -29,7 +29,7 @@ class TrackTest {
     }
 
     @Test fun `ten that giu nguyen`() {
-        listOf("2NE1 - LONELY M_V", "Song_Performance", "Song_English_Ver", "959294950809785", "[4K] 3D () -Burenai ai de - Hatsune Miku-", "--AS - Nightcore- Hanasanaide Yo -", "_5pOKYkAN_3k")
+        listOf("2NE1 - LONELY M_V", "Song_Performance", "Song_English_Ver", "959294950809785", "[4K] 3D () -Burenai ai de - Hatsune Miku-", "--AS - Nightcore- Hanasanaide Yo -", "_5pOKYkAN_3k", "AC_DC-Thunder1990", "Hoa-RemixDJ2024")
             .forEach { assertEquals(it, displayTitle(it)) }
     }
 
@@ -67,6 +67,13 @@ class TrackTest {
         assertEquals(false, e.expired(99_999))
         assertEquals(true, e.expired(100_000))
         assertEquals(0L, e.secondsLeft(200_000))
+    }
+
+    @Test fun `chi xoa dung tep da het gio`() {
+        val e = TrashEntry(addedAt = 5, deleteAt = 100)
+        assertEquals(false, e.mayDelete(addedAtNow = 5, now = 99))
+        assertEquals(true, e.mayDelete(addedAtNow = 5, now = 100))
+        assertEquals(false, e.mayDelete(addedAtNow = 6, now = 100))
     }
 
     @Test fun `luu va doc lai thung rac`() {

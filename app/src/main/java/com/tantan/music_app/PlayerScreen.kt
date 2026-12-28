@@ -85,12 +85,15 @@ fun PlayerScreen(track: Track, all: List<Track>, player: PlayerState, favorite: 
 @Composable
 private fun SeekBar(track: Track, player: PlayerState) {
     val duration = player.durationMs.takeIf { it > 0 } ?: track.durationMs
-    val position = rememberPosition(player)
+    var position by rememberPosition(player)
     var dragged by remember(track.path) { mutableStateOf<Float?>(null) }
     val shown = dragged ?: position
     Column(Modifier.padding(horizontal = 22.dp)) {
         ThinSlider(shown, 0f..duration.coerceAtLeast(1).toFloat(), "Vị trí phát", onDone = {
-            dragged?.let { player.seekTo(it.toLong()) }
+            dragged?.let {
+                player.seekTo(it.toLong())
+                position = it // không chờ nhịp đọc kế tiếp, nếu không thanh tua giật về chỗ cũ
+            }
             dragged = null
         }) { dragged = it }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

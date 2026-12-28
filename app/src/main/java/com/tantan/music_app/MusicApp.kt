@@ -54,12 +54,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -279,7 +281,6 @@ private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, pic
         if (byTitle) songs.withIndex().distinctBy { it.value.section }.map { it.value.section to it.index }.takeIf { songs.size >= 40 && it.size > 3 } else null
     }
     var target by remember(sections) { mutableIntStateOf(-1) }
-    LaunchedEffect(target) { sections?.getOrNull(target)?.let { state.scrollToItem(it.second) } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 88.dp)) {
             itemsIndexed(songs, { _, t -> t.path }) { i, t ->
@@ -297,7 +298,10 @@ private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, pic
                 }
             }
         }
-        if (sections != null) LetterBar(sections.map { it.first }, target, Modifier.align(Alignment.TopEnd)) { target = it }
+        if (sections != null) LetterBar(sections.map { it.first }, target, Modifier.align(Alignment.TopEnd)) {
+            target = it
+            state.requestScrollToItem(sections[it].second)
+        }
     }
 }
 
@@ -305,11 +309,12 @@ private fun SongList(songs: List<Track>, byTitle: Boolean, playing: String?, pic
 @Composable
 private fun LetterBar(letters: List<Char>, target: Int, modifier: Modifier, onPick: (Int) -> Unit) {
     var touching by remember { mutableStateOf(false) }
+    val pickLetter by rememberUpdatedState(onPick)
     Box(modifier.fillMaxSize().padding(bottom = 88.dp)) {
         BoxWithConstraints(
             Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(30.dp).clearAndSetSemantics { }.pointerInput(letters) {
                 awaitEachGesture {
-                    fun pick(y: Float) = onPick((y / size.height * letters.size).toInt().coerceIn(letters.indices))
+                    fun pick(y: Float) = pickLetter((y / size.height * letters.size).toInt().coerceIn(letters.indices))
                     val down = awaitFirstDown()
                     down.consume()
                     touching = true
@@ -335,11 +340,11 @@ private fun LetterBar(letters: List<Char>, target: Int, modifier: Modifier, onPi
 
 /** Vị trí phát, đọc lại mỗi 0,5 giây khi đang hiện trên màn hình. */
 @Composable
-fun rememberPosition(player: PlayerState): Float {
-    var ms by remember(player.path) { mutableFloatStateOf(player.positionMs.toFloat()) }
+fun rememberPosition(player: PlayerState): MutableFloatState {
+    val ms = remember(player.path) { mutableFloatStateOf(player.positionMs.toFloat()) }
     LaunchedEffect(player.path, player.showPause) {
         while (isActive) {
-            ms = player.positionMs.toFloat()
+            ms.floatValue = player.positionMs.toFloat()
             delay(500)
         }
     }
@@ -348,7 +353,7 @@ fun rememberPosition(player: PlayerState): Float {
 
 @Composable
 private fun MiniPlayer(track: Track, player: PlayerState, open: () -> Unit) {
-    val position = rememberPosition(player)
+    val position by rememberPosition(player)
     Column(Modifier.background(Color(0xF21B1533)).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth((position / track.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)).height(2.dp).background(Accent))
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {

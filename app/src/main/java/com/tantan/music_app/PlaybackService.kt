@@ -54,6 +54,7 @@ class PlaybackService : MediaSessionService() {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = MainScope()
     private var failures = 0
+    private var dropping = false
 
     override fun onCreate() {
         super.onCreate()
@@ -89,8 +90,13 @@ class PlaybackService : MediaSessionService() {
     /** Bài đang phát bị xoá thì trình phát tự sang bài kế. */
     private fun dropTrashed(paths: Set<String>) {
         if (paths.isEmpty()) return
+        dropping = true
         for (i in player.mediaItemCount - 1 downTo 0) if (player.getMediaItemAt(i).mediaId in paths) player.removeMediaItem(i)
+        dropping = false
+        saveQueue()
     }
+
+    private fun saveQueue() = Store.saveQueue((0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
 
     private fun restoreQueue() {
         val saved = Store.loadQueue()
@@ -132,8 +138,9 @@ class PlaybackService : MediaSessionService() {
 
     private val listener = object : Player.Listener {
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
-            Store.saveQueue((0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
+            // Xoá bớt bài thì giữ nguyên thứ tự trộn, không trộn lại các bài đã nghe.
+            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || dropping) return
+            saveQueue()
             currentFirstInShuffle()
         }
 
@@ -148,7 +155,10 @@ class PlaybackService : MediaSessionService() {
         /** Tệp hỏng hoặc đã bị xoá: sang bài kế, dừng hẳn nếu hỏng liên tiếp. */
         override fun onPlayerError(error: PlaybackException) {
             Log.w("PlaybackService", "Không phát được: ${error.errorCodeName}")
-            if (++failures > 5 || !player.hasNextMediaItem()) return
+            if (++failures > 5 || !player.hasNextMediaItem()) {
+                failures = 0 // lần bấm phát sau lại được thử tiếp
+                return
+            }
             player.seekToNextMediaItem()
             player.prepare()
         }
