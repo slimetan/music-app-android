@@ -35,12 +35,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
-        if (savedInstanceState == null) lifecycleScope.launch { Updater.check(applicationContext) }
         setContent { MusicApp(player, granted, canDelete) { permission.launch(Manifest.permission.READ_MEDIA_AUDIO) } }
     }
 
     override fun onStart() {
         super.onStart()
+        // Không đặt ở onCreate: app thường nằm sẵn trong bộ nhớ hoặc được hệ thống khôi phục.
+        if (Updater.found == null) lifecycleScope.launch { Updater.check(applicationContext) }
         connection = lifecycleScope.launch {
             runCatching { connectController(this@MainActivity) }
                 .onSuccess(player::attach)

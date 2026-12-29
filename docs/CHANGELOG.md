@@ -1,5 +1,8 @@
 # Nhật ký
 
+## 1.5.1 (Phase 08)
+- Sửa: app nằm sẵn trong bộ nhớ hoặc được Android khôi phục thì không xem bản mới. Giờ xem mỗi lần mở app.
+
 ## 1.5 (Phase 06, 07)
 - Cài đặt chia thành trang con: Giao diện, Thư viện, Thùng rác, Thông tin. Thanh độ tối và độ mờ luôn hiện, vì widget cũng dùng.
 - Nền widget là ảnh bìa của bài đang phát; bài không có ảnh bìa thì dùng nền trong Cài đặt.
