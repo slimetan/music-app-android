@@ -1,5 +1,9 @@
 # Nhật ký
 
+## 1.5 (Phase 06)
+- Nền widget là ảnh bìa của bài đang phát; bài không có ảnh bìa thì dùng nền trong Cài đặt.
+- Độ tối và độ mờ của widget theo 2 thanh trong Cài đặt (trước đây cố định).
+
 ## 1.4 (Phase 05)
 - Tự cập nhật từ GitHub Releases: có bản mới thì báo ở đầu màn hình chính, bấm để tải và cài. Thêm quyền Internet và quyền cài app.
 

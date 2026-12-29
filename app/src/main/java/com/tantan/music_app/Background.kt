@@ -3,7 +3,6 @@ package com.tantan.music_app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Rect
@@ -51,15 +50,25 @@ object Background {
         ?.let { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = sample }) }
         ?.takeIf { it.byteCount < 90_000_000 }
 
-    /** Nền cho widget: cắt ngang giữa ảnh, thu nhỏ rồi phóng to để mờ, phủ tối. null = nền màu trơn. */
-    fun widgetBitmap(context: Context, mode: BgMode): Bitmap? {
-        val source = when (mode) {
-            BgMode.NONE -> return null
-            BgMode.OWN -> decodeOwn(context, sample = 8) ?: return null
-        }
-        val width = source.width
-        val height = (width / 2).coerceAtMost(source.height)
-        val band = Bitmap.createBitmap(source, 0, (source.height - height) / 2, width, height)
-        return band.scale(24, 12).scale(96, 48).scale(384, 192).copy(Bitmap.Config.ARGB_8888, true).also { Canvas(it).drawColor(Color.argb(175, 20, 13, 44)) }
+    /** Nền cho widget: ảnh bìa của bài, không có thì theo nền trong Cài đặt. null = nền màu trơn. */
+    fun widgetBitmap(context: Context, trackUri: String, settings: Settings): Bitmap? {
+        val source = loadArt(context, trackUri, WIDGET_WIDTH)
+            ?: (if (settings.bg == BgMode.OWN) decodeOwn(context, sample = 2) else null)
+            ?: return null
+        val height = (source.width / 2).coerceAtMost(source.height)
+        return soften(Bitmap.createBitmap(source, 0, (source.height - height) / 2, source.width, height), settings.blur)
     }
+
+    /** Widget không có Modifier.blur: thu nhỏ rồi phóng to từng nấc 2 lần, mờ gần bằng [blur] dp trên màn hình app. */
+    private fun soften(band: Bitmap, blur: Int): Bitmap {
+        if (blur == 0) return band
+        val small = WIDGET_DP / (1 + blur)
+        var image = band
+        while (image.width > small) (image.width / 2).coerceAtLeast(small).let { image = image.scale(it, (it / 2).coerceAtLeast(1)) }
+        while (image.width < WIDGET_DP) (image.width * 2).coerceAtMost(WIDGET_DP).let { image = image.scale(it, it / 2) }
+        return image
+    }
+
+    private const val WIDGET_WIDTH = 720
+    private const val WIDGET_DP = 360
 }

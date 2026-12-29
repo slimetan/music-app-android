@@ -51,6 +51,10 @@ fun IconAction(icon: Int, label: String, modifier: Modifier = Modifier, tint: Co
     IconButton(onClick, modifier.size(48.dp)) { Icon(painterResource(icon), label, Modifier.size(26.dp), tint) }
 }
 
+/** Ảnh bìa trong tệp nhạc, null nếu không có. Đọc đĩa: gọi ngoài luồng chính. */
+fun loadArt(context: Context, uri: String, px: Int): Bitmap? =
+    if (uri.isEmpty()) null else runCatching { context.contentResolver.loadThumbnail(uri.toUri(), Size(px, px), null) }.getOrNull()
+
 private object ArtCache {
     private val none = Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8)
     private val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
@@ -62,7 +66,7 @@ private object ArtCache {
     suspend fun load(context: Context, uri: String, px: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         val key = "$px$uri"
         if (cache.get(key) == null) {
-            cache.put(key, runCatching { context.contentResolver.loadThumbnail(uri.toUri(), Size(px, px), null) }.getOrDefault(none))
+            cache.put(key, loadArt(context, uri, px) ?: none)
         }
         peek(uri, px)
     }

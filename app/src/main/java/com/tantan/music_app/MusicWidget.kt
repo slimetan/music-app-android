@@ -3,7 +3,6 @@ package com.tantan.music_app
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
-import android.util.Size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -13,7 +12,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -72,21 +70,24 @@ class MusicWidget : GlanceAppWidget() {
         val settings by Store.settings.collectAsState()
         val art by produceState<Bitmap?>(null, now.uri) {
             value = withContext(Dispatchers.IO) {
-                if (now.uri.isEmpty()) null else runCatching { context.contentResolver.loadThumbnail(now.uri.toUri(), Size(160, 160), null) }.getOrNull()
+                loadArt(context, now.uri, 160)
             }
         }
-        val background by produceState<Bitmap?>(null, settings.bg, settings.bgVersion) {
-            value = withContext(Dispatchers.IO) { Background.widgetBitmap(context, settings.bg) }
+        val background by produceState<Bitmap?>(null, now.uri, settings.bg, settings.bgVersion, settings.blur) {
+            value = withContext(Dispatchers.IO) { Background.widgetBitmap(context, now.uri, settings) }
         }
-        Content(now, now.path in settings.favorites, art, background)
+        Content(now, now.path in settings.favorites, art, background, settings.dim)
     }
 }
 
 @Composable
-private fun Content(now: NowPlaying, favorite: Boolean, art: Bitmap?, background: Bitmap?) {
+private fun Content(now: NowPlaying, favorite: Boolean, art: Bitmap?, background: Bitmap?, dim: Int) {
     val panel = LocalSize.current.height >= PANEL.height
     Box(GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(NightColor).clickable(actionStartActivity<MainActivity>())) {
-        if (background != null) Image(ImageProvider(background), null, GlanceModifier.fillMaxSize(), ContentScale.Crop)
+        if (background != null) {
+            Image(ImageProvider(background), null, GlanceModifier.fillMaxSize(), ContentScale.Crop)
+            Box(GlanceModifier.fillMaxSize().background(Color.Black.copy(alpha = dim / 100f))) {}
+        }
         Column(GlanceModifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(GlanceModifier.size(46.dp).cornerRadius(6.dp).background(Color(0x40FFFFFF)), Alignment.Center) {

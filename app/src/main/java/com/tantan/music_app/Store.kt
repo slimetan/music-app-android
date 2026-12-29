@@ -29,7 +29,7 @@ class App : Application() {
             }
         }
         scope.launch {
-            combine(Store.now, Store.settings) { now, s -> listOf(now, s.bg, s.bgVersion, now.path in s.favorites) }
+            combine(Store.now, Store.settings) { now, s -> listOf(now, s.bg, s.bgVersion, s.dim, s.blur, now.path in s.favorites) }
                 .distinctUntilChanged()
                 .collect { MusicWidget().updateAll(this@App) }
         }
