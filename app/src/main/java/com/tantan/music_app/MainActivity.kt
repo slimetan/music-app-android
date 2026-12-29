@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         window.isNavigationBarContrastEnforced = false
+        if (savedInstanceState == null) lifecycleScope.launch { Updater.check(applicationContext) }
         setContent { MusicApp(player, granted, canDelete) { permission.launch(Manifest.permission.READ_MEDIA_AUDIO) } }
     }
 

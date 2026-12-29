@@ -1,5 +1,8 @@
 # Nhật ký
 
+## 1.4 (Phase 05)
+- Tự cập nhật từ GitHub Releases: có bản mới thì báo ở đầu màn hình chính, bấm để tải và cài. Thêm quyền Internet và quyền cài app.
+
 ## 1.3 (Phase 04)
 - Bỏ nền hoàng hôn; mặc định là nền đen. Biểu tượng app đổi theo.
 - Tên app là «Music». Cài đặt có ô đổi tên hiển thị: tối đa 30 ký tự, tự bỏ xuống dòng, ký tự điều khiển và ký tự đảo chiều chữ.

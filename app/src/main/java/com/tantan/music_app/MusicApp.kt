@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,8 +71,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -83,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String) { SONGS("Bài hát"), FAVORITES("Yêu thích"), FOLDERS("Thư mục") }
 
@@ -128,7 +132,7 @@ private fun PermissionScreen(ask: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Icon(painterResource(R.drawable.ic_note), null, Modifier.size(72.dp))
         Text("Cho phép đọc nhạc trong máy", Modifier.padding(top = 20.dp, bottom = 8.dp), fontSize = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        Text("App chỉ đọc tệp âm thanh để phát, không sửa, không xoá và không dùng mạng.", color = Soft, textAlign = TextAlign.Center)
+        Text("App chỉ đọc tệp âm thanh để phát, không sửa, không xoá. Mạng chỉ dùng để tải bản mới của app.", color = Soft, textAlign = TextAlign.Center)
         Button(ask, Modifier.padding(top = 24.dp).height(48.dp)) { Text("Cho phép", fontSize = 16.sp) }
     }
 }
@@ -173,6 +177,7 @@ private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: Play
                 IconAction(R.drawable.ic_close, "Đóng tìm kiếm") { query = null }
             }
         }
+        Updater.found?.let { UpdateRow(it) }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp)) {
             Tab.entries.forEach { t ->
                 Pill(t.label, tab == t) {
@@ -225,6 +230,17 @@ private fun LibraryScreen(tracks: List<Track>?, settings: Settings, player: Play
         }
         if (current != null) MiniPlayer(current, player, openPlayer)
     }
+}
+
+@Composable
+private fun UpdateRow(version: String) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    Text(
+        if (Updater.downloading) "Đang tải bản $version…" else "Có bản $version, bấm để cập nhật",
+        Modifier.fillMaxWidth().clickable(!Updater.downloading, role = Role.Button) { scope.launch { Updater.install(context) } }.padding(horizontal = 18.dp, vertical = 14.dp),
+        Accent, fontSize = 15.sp,
+    )
 }
 
 @Composable
