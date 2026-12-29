@@ -1,6 +1,7 @@
 # Nhật ký
 
-## 1.5 (Phase 06)
+## 1.5 (Phase 06, 07)
+- Cài đặt chia thành trang con: Giao diện, Thư viện, Thùng rác, Thông tin. Thanh độ tối và độ mờ luôn hiện, vì widget cũng dùng.
 - Nền widget là ảnh bìa của bài đang phát; bài không có ảnh bìa thì dùng nền trong Cài đặt.
 - Độ tối và độ mờ của widget theo 2 thanh trong Cài đặt (trước đây cố định).
 

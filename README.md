@@ -1,6 +1,6 @@
 # Music
 
-> Cập nhật: 2026-12-29 (Phase 06)
+> Cập nhật: 2026-12-29 (Phase 07)
 
 App nghe nhạc trong máy cho Android 14 trở lên. Không quảng cáo. Mạng chỉ dùng để xem và tải bản mới của app. Đã thử trên Galaxy S23 Ultra.
 
@@ -13,7 +13,7 @@ Tác giả: [Slimetan](https://slimetan.3ktan.com)
 - Trình phát: tua, trộn, lặp, danh sách chờ; điều khiển từ thông báo, màn hình khoá, tai nghe.
 - Nền đen hoặc ảnh riêng, chỉnh độ tối và độ mờ. Đổi được tên hiển thị ở đầu app.
 - Widget 4×2 và 4×1, phát được cả khi app đã đóng. Nền widget là ảnh bìa của bài, bài không có ảnh bìa thì theo nền trong Cài đặt; độ tối và độ mờ theo Cài đặt.
-- Ẩn tệp dưới 30 giây, file ghi âm, chuông / thông báo; cho hiện lại từng tệp ở Cài đặt.
+- Ẩn tệp dưới 30 giây, file ghi âm, chuông / thông báo; cho hiện lại từng tệp ở Cài đặt › Thư viện.
 - Xoá: giữ 1 bài để chọn nhiều, hoặc nút thùng rác ở trình phát. Bài nằm trong Thùng rác 30 giây (`TRASH_MS`) rồi bị xoá hẳn khỏi máy, khôi phục được trước lúc đó.
 - Tự cập nhật: mở app mà GitHub có bản mới thì đầu màn hình hiện «Có bản …, bấm để cập nhật». Android hỏi lại trước khi cài; lần đầu phải cho phép Music cài app.
 

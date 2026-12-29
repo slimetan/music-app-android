@@ -2,12 +2,15 @@ package com.tantan.music_app
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,9 +27,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -49,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -73,8 +79,43 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private enum class SettingsPage { LOOK, LIBRARY, ABOUT }
+
 @Composable
 fun SettingsScreen(settings: Settings, all: List<Track>, openTrash: () -> Unit, close: () -> Unit) {
+    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    val hidden = remember(all, settings) { all.filter { settings.hiddenBy(it) != null }.sortedByDescending { it.addedAt } }
+    val back = { page = null }
+    BackHandler(page != null, back)
+    Crossfade(page, label = "settings") {
+        when (it) {
+            null -> MenuPage(settings, hidden.size, { next -> page = next }, openTrash, close)
+            SettingsPage.LOOK -> LookPage(settings, back)
+            SettingsPage.LIBRARY -> LibraryPage(settings, all, hidden, back)
+            SettingsPage.ABOUT -> AboutPage(back)
+        }
+    }
+}
+
+@Composable
+private fun MenuPage(settings: Settings, hiddenCount: Int, open: (SettingsPage) -> Unit, openTrash: () -> Unit, close: () -> Unit) {
+    val context = LocalContext.current
+    val widgets = remember { AppWidgetManager.getInstance(context) }
+    Page("Cài đặt", close) {
+        item {
+            MenuRow(R.drawable.ic_image, "Giao diện", "Tên hiển thị, nền, độ tối, độ mờ") { open(SettingsPage.LOOK) }
+            MenuRow(R.drawable.ic_note, "Thư viện", hiddenLabel(hiddenCount)) { open(SettingsPage.LIBRARY) }
+            MenuRow(R.drawable.ic_trash, "Thùng rác", if (settings.trash.isEmpty()) "Trống" else "${settings.trash.size} bài", onClick = openTrash)
+            if (widgets.isRequestPinAppWidgetSupported) MenuRow(R.drawable.ic_widget, "Thêm widget", "Đặt ra màn hình chính", opensPage = false) {
+                widgets.requestPinAppWidget(ComponentName(context, MusicWidgetReceiver::class.java), null, null)
+            }
+            MenuRow(R.drawable.ic_info, "Thông tin", "Phiên bản ${appVersion(context)}") { open(SettingsPage.ABOUT) }
+        }
+    }
+}
+
+@Composable
+private fun LookPage(settings: Settings, back: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri: Uri? ->
@@ -85,15 +126,8 @@ fun SettingsScreen(settings: Settings, all: List<Track>, openTrash: () -> Unit, 
             }
         }
     }
-    val hidden = remember(all, settings) { all.filter { settings.hiddenBy(it) != null }.sortedByDescending { it.addedAt } }
-    val restored = remember(all, settings.alwaysShow) { all.filter { it.path in settings.alwaysShow } }
-
-    LazyColumn(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    Page("Giao diện", back) {
         item {
-            Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconAction(R.drawable.ic_back, "Quay lại", onClick = close)
-                Text("Cài đặt", Modifier.padding(start = 6.dp), fontSize = 21.sp, fontWeight = FontWeight.Medium)
-            }
             Column(Modifier.padding(horizontal = 18.dp)) {
                 Header("Tên hiển thị")
                 var name by rememberSaveable { mutableStateOf(settings.appName) }
@@ -115,30 +149,23 @@ fun SettingsScreen(settings: Settings, all: List<Track>, openTrash: () -> Unit, 
                     Spacer(Modifier.weight(1f))
                 }
                 if (settings.bg == BgMode.OWN) Text("Bấm «Ảnh của bạn» lần nữa để đổi ảnh khác.", color = Soft, fontSize = 14.sp)
-                if (settings.bg == BgMode.OWN) {
-                    Level("Làm tối nền", settings.dim, MIN_DIM..MAX_DIM, "%") { v -> Store.update { it.copy(dim = v) } }
-                    Level("Làm mờ nền", settings.blur, 0..25, "") { v -> Store.update { it.copy(blur = v) } }
-                }
-                Header("Lọc thư viện")
+                Level("Làm tối nền", settings.dim, MIN_DIM..MAX_DIM, "%") { v -> Store.update { it.copy(dim = v) } }
+                Level("Làm mờ nền", settings.blur, 0..25, "") { v -> Store.update { it.copy(blur = v) } }
+                Text("Áp dụng cho nền app và nền widget. Widget lấy ảnh bìa của bài đang phát làm nền.", color = Soft, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryPage(settings: Settings, all: List<Track>, hidden: List<Track>, back: () -> Unit) {
+    val restored = remember(all, settings.alwaysShow) { all.filter { it.path in settings.alwaysShow } }
+    Page("Thư viện", back) {
+        item {
+            Column(Modifier.padding(horizontal = 18.dp)) {
                 Toggle("Ẩn tệp dưới 30 giây", settings.hideShort) { on -> Store.update { it.copy(hideShort = on) } }
                 Toggle("Ẩn file ghi âm", settings.hideRecordings) { on -> Store.update { it.copy(hideRecordings = on) } }
-                Header("Thùng rác")
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = openTrash), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Bài đã xoá", Modifier.weight(1f), fontSize = 16.sp)
-                    Text(if (settings.trash.isEmpty()) "Trống" else "${settings.trash.size} bài", color = Soft, fontSize = 15.sp)
-                }
-                val widgets = remember { AppWidgetManager.getInstance(context) }
-                if (widgets.isRequestPinAppWidgetSupported) {
-                    Header("Widget")
-                    TextButton({ widgets.requestPinAppWidget(ComponentName(context, MusicWidgetReceiver::class.java), null, null) }, contentPadding = PaddingValues(0.dp)) {
-                        Text("Thêm widget ra màn hình chính", color = Color.White, fontSize = 16.sp)
-                    }
-                }
-                Header("Thông tin")
-                InfoLink("Tác giả", stringResource(R.string.author), stringResource(R.string.author_url))
-                InfoLink("Mã nguồn", stringResource(R.string.source_name), stringResource(R.string.source_url))
-                InfoRow("Phiên bản", AnnotatedString(remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }))
-                Header(if (hidden.isEmpty()) "Không ẩn tệp nào" else "Đang ẩn ${hidden.size} tệp")
+                Header(hiddenLabel(hidden.size))
                 if (hidden.isNotEmpty()) Text("Tệp vẫn còn nguyên trong máy.", color = Soft, fontSize = 14.sp)
             }
         }
@@ -151,6 +178,46 @@ fun SettingsScreen(settings: Settings, all: List<Track>, openTrash: () -> Unit, 
         }
     }
 }
+
+@Composable
+private fun AboutPage(back: () -> Unit) {
+    val context = LocalContext.current
+    Page("Thông tin", back) {
+        item {
+            Column(Modifier.padding(horizontal = 18.dp)) {
+                InfoLink("Tác giả", stringResource(R.string.author), stringResource(R.string.author_url))
+                InfoLink("Mã nguồn", stringResource(R.string.source_name), stringResource(R.string.source_url))
+                InfoRow("Phiên bản", AnnotatedString(appVersion(context)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Page(title: String, back: () -> Unit, content: LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(R.drawable.ic_back, "Quay lại", onClick = back)
+                Text(title, Modifier.padding(start = 6.dp), fontSize = 21.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun MenuRow(icon: Int, title: String, sub: String, opensPage: Boolean = true, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), Accent)
+        TwoLines(title, sub, Modifier.padding(start = 18.dp).weight(1f))
+        if (opensPage) Icon(painterResource(R.drawable.ic_down), null, Modifier.size(24.dp).rotate(-90f), Soft)
+    }
+}
+
+private fun hiddenLabel(count: Int) = if (count == 0) "Không ẩn tệp nào" else "Đang ẩn $count tệp"
+
+private fun appVersion(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
 @Composable
 private fun Header(text: String) = Text(text, Modifier.padding(top = 20.dp, bottom = 8.dp), Accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
